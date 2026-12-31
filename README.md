@@ -52,6 +52,13 @@ preview directly into a Dart-owned byte buffer. JavaScript and WebAssembly
 use the Dart renderer. Encoding and the header helpers are pure Dart on all
 targets.
 
+## Acknowledgements
+
+- [ThumbHash](https://github.com/evanw/thumbhash) by Evan Wallace provides the
+  original algorithm and reference implementation. See the [upstream license](NOTICES).
+- [fast_blurhash](https://pub.dev/packages/fast_blurhash) inspired the use of
+  native code through Dart FFI to speed up placeholder decoding.
+
 ## Verify and benchmark
 
 Run from the package root with Dart 3.13 or later and a host C compiler.
