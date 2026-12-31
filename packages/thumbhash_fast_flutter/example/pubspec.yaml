@@ -1,0 +1,19 @@
+name: thumbhash_fast_flutter_example
+publish_to: none
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  cached_network_image: ^4.1.2
+  flutter:
+    sdk: flutter
+  thumbhash_fast_flutter:
+    path: ..
+
+flutter:
+  uses-material-design: true
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter

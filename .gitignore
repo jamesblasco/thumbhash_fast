@@ -5,3 +5,5 @@ coverage/
 pubspec.lock
 .DS_Store
 .idea/
+.flutter-plugins-dependencies
+pubspec_overrides.yaml

@@ -1,84 +1,104 @@
 # thumbhash_fast
 
-A Dart codec for [ThumbHash](https://evanw.github.io/thumbhash/). Existing hashes
-work as they are.
+Fast [ThumbHash](https://evanw.github.io/thumbhash/) previews for Dart and Flutter.
+Choose the Flutter package for widgets or the Dart codec for raw pixels.
+
+| Package | Use it for |
+| --- | --- |
+| [thumbhash_fast_flutter](packages/thumbhash_fast_flutter) | Cached previews, placeholders and transitions for any Flutter image provider |
+| [thumbhash_fast](packages/thumbhash_fast) · [pub.dev](https://pub.dev/packages/thumbhash_fast) | Encoding, decoding, average colors and aspect ratios in pure Dart applications and Flutter |
+
+## Flutter
+
+```sh
+flutter pub add thumbhash_fast_flutter
+```
+
+```dart
+import 'package:thumbhash_fast_flutter/thumbhash_fast_flutter.dart';
+```
+
+If you use [cached_network_image](https://pub.dev/packages/cached_network_image),
+add one line to its existing widget.
+
+```dart
+CachedNetworkImage(
+  imageUrl: url,
+  placeholder: ThumbHash.placeholder(hash),
+)
+```
+
+Or let the companion manage a crossfade for any image provider.
+
+```dart
+ThumbHashImage(
+  hash: hash,
+  image: NetworkImage(url),
+  width: 320,
+  height: 200,
+)
+```
+
+See the [Flutter guide](packages/thumbhash_fast_flutter/README.md) for sizing,
+error handling and the [offline demo](packages/thumbhash_fast_flutter/example/lib/main.dart).
+
+## Dart
 
 ```sh
 dart pub add thumbhash_fast
 ```
 
-## Decode a preview
-
 ```dart
 import 'dart:convert';
-
 import 'package:thumbhash_fast/thumbhash_fast.dart';
 
 void main() {
-  final hash = base64Decode('YOiBCwIHw3g3AhSI99VoUFn2ZGNmR3Y=');
-  final preview = thumbHashToRGBA(hash);
-  print('${preview.width} × ${preview.height}'); // 19 × 32
-  // preview.rgba holds straight-alpha RGBA8 pixels in row-major order.
+  final preview = thumbHashToRGBA(base64Decode('YJYNHYh2iYd/iIiZaEd4aGV1gHYH'));
+  print('${preview.width} × ${preview.height}');
 }
 ```
 
-The long edge is 32 pixels. Pass `premultiplyAlpha: true` to produce the
-premultiplied bytes expected by Flutter's `PixelFormat.rgba8888`.
+The [codec](packages/thumbhash_fast/README.md) uses a native C renderer
+through Dart FFI and a portable Dart renderer on the web.
 
-- `thumbHashToApproximateAspectRatio(hash)` returns the quantized width / height.
-- `thumbHashToAverageRGBA(hash)` returns the mean straight color with components
-  in the range 0–1. Both helpers read the header without rendering pixels.
-- `rgbaToThumbHash(width, height, rgba)` encodes straight RGBA8. Scale the source
-  to fit inside 100 × 100 first, preserving its aspect ratio. Use
-  `base64Encode` on the resulting bytes for storage.
+## Development
 
-The decoder checks the dimensions and exact packed length before rendering.
-Invalid hashes throw `FormatException`. Invalid input dimensions or pixel
-counts throw `ArgumentError`. ThumbHash is lossy. Tiny differences in cosine
-rounding can change encoded values, especially when a channel has zero scale.
-Compare decoded previews when checking compatibility across encoders.
+The packages resolve independently, so Dart-only users can work without
+installing Flutter. From the repository root, run either suite.
 
-## How decoding works
+```sh
+(cd packages/thumbhash_fast && dart pub get && dart test)
+(cd packages/thumbhash_fast_flutter && flutter pub get && flutter test)
+```
 
-Dart unpacks the luminance, two color channels and optional alpha into
-coefficient matrices. Only a small, fixed set of preview sizes is possible,
-so each isolate reuses the cosine tables for those sizes. A two-pass inverse
-cosine transform combines the vertical frequencies once per row and then
-reconstructs the pixels horizontally.
-
-On native targets a [Dart build hook](https://dart.dev/tools/hooks) compiles
-`src/render.c` using the target C toolchain. A single leaf FFI call writes the
-preview directly into a Dart-owned byte buffer. JavaScript and WebAssembly
-use the Dart renderer. Encoding and the header helpers are pure Dart on all
-targets.
+The companion tests use the published codec. The integration app uses both
+packages directly from this checkout.
 
 ## Acknowledgements
 
 - [ThumbHash](https://github.com/evanw/thumbhash) by Evan Wallace provides the
-  original algorithm and reference implementation. See the [upstream license](NOTICES).
+  original algorithm and reference implementation. See the [upstream license](packages/thumbhash_fast/NOTICES).
 - [fast_blurhash](https://pub.dev/packages/fast_blurhash) inspired the use of
   native code through Dart FFI to speed up placeholder decoding.
 
-## Verify and benchmark
+## Flutter integration tests
 
-Run from the package root with Dart 3.13 or later and a host C compiler.
+From a Git checkout, run the same synthetic previews through the Flutter
+engine, Chrome, or a compiled app. The test app depends on this checkout
+by path. Flutter is only required for these checks.
 
 ```sh
-dart pub get
-dart test
-dart test -p node
-dart test -p chrome --compiler=dart2wasm
-dart build cli --target=benchmark/decode.dart --output=build/bench
-build/bench/bundle/bin/decode
+tool/test_flutter.sh host
+tool/test_flutter.sh web
+tool/test_flutter.sh macos
 ```
 
-Pass Base64 hashes as command-line arguments to replace the six built-in
-examples. The benchmark reports the median of 15 warmed batches in microseconds
-per image. It includes header parsing, coefficient unpacking, allocation and
-pixel reconstruction. It excludes Base64 conversion, Flutter cache lookups
-and drawing. The portable timing uses native-compiled Dart, so measure browser
-performance separately.
+The host and Chrome modes use Flutter widget tests. The macOS mode generates a
+runner under `build/preview_app` and launches it with `integration_test`, so a
+missing bundled C library fails the test. For a connected phone or simulator,
+pass the platform and device ID, for example
+`tool/test_flutter.sh android emulator-5554`.
 
-Tests compare complete RGBA buffers against digests generated by the
-[JavaScript reference](https://github.com/evanw/thumbhash/tree/main/js)
-(`thumbhash@0.1.1`). See the [upstream license](NOTICES).
+The tests check CachedNetworkImage integration, pixel transfer from `compute`, alpha blending against both
+black and white, and an opaque RGBA → Base64 → displayed image round trip
+after a malformed hash. Native platforms run `compute` in a worker isolate.

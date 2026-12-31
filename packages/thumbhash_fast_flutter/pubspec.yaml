@@ -1,0 +1,23 @@
+name: thumbhash_fast_flutter
+description: Display ThumbHash placeholders in Flutter with a cached ImageProvider, optional crossfades, and a placeholder builder for network image loaders.
+version: 0.1.0
+repository: https://github.com/jamesblasco/thumbhash_fast/tree/main/packages/thumbhash_fast_flutter
+issue_tracker: https://github.com/jamesblasco/thumbhash_fast/issues
+topics:
+  - thumbhash
+  - image
+  - placeholder
+
+environment:
+  sdk: ^3.13.0
+  flutter: '>=3.47.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  thumbhash_fast: ^0.1.0
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
